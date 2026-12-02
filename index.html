@@ -27,7 +27,7 @@
   <!-- Subtle cinema film grain fallback (only active in Low quality mode) -->
   <div class="film-grain" aria-hidden="true"></div>
 
-  <!-- Cinema intro / transition layers (strictly hidden during live interview) -->
+  <!-- Cinema intro / transition layers (hidden during live background mode) -->
   <canvas id="film-leader" class="film-leader" aria-hidden="true"></canvas>
   <div id="location-card" class="location-card" aria-hidden="true">Windlesham, Crowborough — 1927</div>
   <div id="name-cards" class="name-cards" aria-hidden="true">
@@ -45,7 +45,7 @@
   <div id="cut-fade" class="cut-fade" aria-hidden="true"></div>
   <div id="film-flash" class="film-flash" aria-hidden="true"></div>
 
-  <!-- Start title screen -->
+  <!-- Clean Start Title Screen -->
   <section id="title-screen" class="overlay-screen title-screen">
     <div class="title-center">
       <p id="title-overline" class="title-overline">A CONVERSATION WITH</p>
@@ -60,32 +60,10 @@
 
     <div class="title-bottom">
       <button id="begin-prompt" class="begin-prompt" type="button">
-        Begin the interview
+        Begin
       </button>
-
-      <div id="qr-panel" class="qr-panel">
-        <div id="qr-box" class="qr-box"></div>
-        <div class="qr-meta">
-          <div class="qr-caption">CAMERA REMOTE · OR KEYS 1 / 2 / 0</div>
-          <div id="room-code" class="room-code">----</div>
-          <div class="role-pills">
-            <span id="role-pill-I" class="role-pill">Interviewer</span>
-            <span id="role-pill-D" class="role-pill">Conan Doyle</span>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
-
-  <!-- Subtitles (the ONLY element visible over the 3D scene during the interview) -->
-  <div id="subtitles" class="subtitles" role="status" aria-live="polite">
-    <div class="sub-inner">
-      <div class="sub-speaker"></div>
-      <div class="sub-viewport">
-        <div class="sub-track"></div>
-      </div>
-    </div>
-  </div>
 
   <!-- End screen -->
   <section id="end-screen" class="overlay-screen end-screen">
@@ -97,13 +75,9 @@
     </div>
   </section>
 
-  <!-- Brief transient toast only on Q/M hotkey toggle -->
+  <!-- Brief transient toast only on Q / M hotkey toggle -->
   <div id="screen-toast" class="screen-toast" aria-live="polite"></div>
 
-  <!-- Pinned libraries -->
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="module" src="./js/screen/main.js"></script>
 </body>
 </html>
