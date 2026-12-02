@@ -1,0 +1,6 @@
+.DS_Store
+blender/ph_assets/
+blender/renders/
+*.blend1
+__pycache__/
+node_modules/

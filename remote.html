@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0b0a" />
+  <title>Remote · An Evening with Sir Arthur Conan Doyle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/remote.css" />
+</head>
+<body>
+  <!-- Connect & role selection view -->
+  <main id="connect-view" class="connect-view">
+    <header class="connect-header">
+      <p class="eyebrow">WINDLESHAM · 1927</p>
+      <h1>Stage Remote</h1>
+    </header>
+
+    <section class="code-card">
+      <label for="room-input" class="field-label">ROOM CODE</label>
+      <input
+        id="room-input"
+        class="room-input"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="4"
+        placeholder="0000"
+        autocomplete="off"
+      />
+      <p id="connect-error" class="connect-error"></p>
+    </section>
+
+    <section class="role-picker">
+      <p class="field-label">CHOOSE YOUR ROLE</p>
+      <button id="pick-I" class="role-card" type="button">
+        <span class="role-title">Interviewer</span>
+        <span class="role-sub">Journalist · asks the questions</span>
+      </button>
+      <button id="pick-D" class="role-card role-card-doyle" type="button">
+        <span class="role-title">Sir Arthur Conan Doyle</span>
+        <span class="role-sub">Creator of Sherlock Holmes</span>
+      </button>
+    </section>
+
+    <label class="single-mode-row">
+      <input id="single-phone-toggle" type="checkbox" />
+      <span>One-phone mode (switch roles on this device)</span>
+    </label>
+  </main>
+
+  <!-- Active remote view -->
+  <main id="main-view" class="main-view" hidden>
+    <header class="top-bar">
+      <div class="conn-status">
+        <span id="conn-dot" class="conn-dot"></span>
+        <span id="conn-text" class="conn-text">Connecting…</span>
+      </div>
+      <div id="role-badge" class="role-badge">Interviewer</div>
+      <button id="menu-btn" class="icon-btn" type="button" aria-label="Menu">⋯</button>
+    </header>
+
+    <!-- Single-phone role switcher -->
+    <div id="role-switch-bar" class="role-switch-bar" hidden>
+      <button id="switch-I" class="switch-pill is-active" type="button">Interviewer</button>
+      <button id="switch-D" class="switch-pill" type="button">Conan Doyle</button>
+    </div>
+
+    <div id="stt-hint" class="stt-hint" hidden></div>
+
+    <!-- Teleprompter -->
+    <section class="prompter">
+      <div id="line-num" class="line-num">Line 1 / 26</div>
+      <div id="prompt-current" class="prompt-current"></div>
+      <div id="prompt-ru" class="prompt-ru"></div>
+      <div id="prompt-next" class="prompt-next"></div>
+    </section>
+
+    <!-- Push-to-talk -->
+    <section class="ptt-zone">
+      <div class="ptt-wrap">
+        <div id="ptt-ring" class="ptt-ring"></div>
+        <button id="ptt-btn" class="ptt-btn" type="button">
+          <span class="ptt-mic-icon" aria-hidden="true">●</span>
+          <span id="ptt-label" class="ptt-label">Hold to speak</span>
+        </button>
+      </div>
+      <div id="live-heard" class="live-heard">Hold the button just before speaking</div>
+    </section>
+
+    <!-- Line navigation -->
+    <footer class="bottom-nav">
+      <button id="prev-line" class="step-btn" type="button" aria-label="Previous line">◀ Prev</button>
+      <button id="next-line" class="step-btn" type="button" aria-label="Next line">Next ▶</button>
+    </footer>
+  </main>
+
+  <!-- Overflow menu sheet -->
+  <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+  <aside id="menu-sheet" class="menu-sheet" hidden>
+    <button id="menu-begin" class="menu-item menu-accent" type="button">Begin the interview</button>
+    <button id="menu-end" class="menu-item" type="button">The End (Finale)</button>
+    <hr class="menu-sep" />
+    <button id="menu-lang" class="menu-item" type="button">Speech language: en-GB</button>
+    <button id="menu-single" class="menu-item" type="button">Single-phone mode: OFF</button>
+    <hr class="menu-sep" />
+    <button id="menu-disconnect" class="menu-item menu-danger" type="button">Change room / role</button>
+  </aside>
+
+  <!-- Pinned libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script type="module" src="./js/remote/main.js"></script>
+</body>
+</html>

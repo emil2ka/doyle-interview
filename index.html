@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>An Evening with Sir Arthur Conan Doyle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/screen.css" />
+</head>
+<body>
+  <!-- 3D viewport container (populated in Stage 4-5) -->
+  <div id="canvas-wrap" aria-hidden="true"></div>
+
+  <!-- Stage 1-2 minimal speaking indicator (removed once 3D stage is active) -->
+  <div id="stage-placeholder" class="stage-placeholder">
+    <div class="stage-label">LIVE STAGE</div>
+    <div id="stage-speaker" class="stage-speaker">Wide Shot · Listening</div>
+    <div class="stage-meter">
+      <div id="stage-meter-bar" class="stage-meter-bar"></div>
+    </div>
+  </div>
+
+  <!-- Subtle cinema film grain overlay -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Start title screen -->
+  <section id="title-screen" class="overlay-screen title-screen">
+    <div class="title-center">
+      <p id="title-overline" class="title-overline">A CONVERSATION WITH</p>
+      <h1 id="title-main" class="title-main">SIR ARTHUR CONAN DOYLE</h1>
+      <div class="title-rule"></div>
+      <p id="title-sub" class="title-sub">Crowborough, Sussex · 1927</p>
+    </div>
+
+    <div class="title-bottom">
+      <button id="begin-prompt" class="begin-prompt" type="button">
+        Begin the interview
+      </button>
+
+      <div id="qr-panel" class="qr-panel">
+        <div id="qr-box" class="qr-box"></div>
+        <div class="qr-meta">
+          <div class="qr-caption">SCAN WITH PHONE</div>
+          <div id="room-code" class="room-code">----</div>
+          <div class="role-pills">
+            <span id="role-pill-I" class="role-pill">Interviewer</span>
+            <span id="role-pill-D" class="role-pill">Conan Doyle</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subtitles (the ONLY element over the 3D scene during the interview) -->
+  <div id="subtitles" class="subtitles" role="status" aria-live="polite">
+    <div class="sub-inner">
+      <div class="sub-speaker"></div>
+      <div class="sub-viewport">
+        <div class="sub-track"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- End screen -->
+  <section id="end-screen" class="overlay-screen end-screen">
+    <div class="end-frame">
+      <div class="end-ornament"></div>
+      <h2 class="end-title">THE END</h2>
+      <div class="end-ornament"></div>
+      <p id="end-credits" class="end-credits">An English pair project</p>
+    </div>
+  </section>
+
+  <!-- Brief transient toast only on Q/M hotkey toggle -->
+  <div id="screen-toast" class="screen-toast" aria-live="polite"></div>
+
+  <!-- Pinned libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script type="module" src="./js/screen/main.js"></script>
+</body>
+</html>
