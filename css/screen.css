@@ -3,7 +3,7 @@
   --gold: #d6b16a;
   --gold-soft: rgba(214, 177, 106, 0.55);
   --ivory: #f5efe3;
-  --muted: rgba(245, 239, 227, 0.55);
+  --muted: rgba(245, 239, 227, 0.58);
   --font-display: 'Cinzel', Georgia, serif;
   --font-sub: 'Cormorant Garamond', Georgia, serif;
 }
@@ -32,73 +32,26 @@ body {
   z-index: 1;
 }
 
-/* Stage 1-2 atmospheric placeholder (hidden once 3D canvas renders) */
-.stage-placeholder {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1rem;
-  background: radial-gradient(ellipse at 50% 45%, #1d140e 0%, #090807 72%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.8s ease;
-}
-
-.stage-placeholder.is-active {
-  opacity: 1;
-}
-
-.stage-label {
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  letter-spacing: 0.34em;
-  color: var(--gold-soft);
-}
-
-.stage-speaker {
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.8vw, 2.4rem);
-  letter-spacing: 0.14em;
-  color: rgba(245, 239, 227, 0.65);
-  transition: color 0.3s ease, text-shadow 0.3s ease;
-}
-
-.stage-speaker.is-speaking {
-  color: var(--ivory);
-  text-shadow: 0 0 28px rgba(214, 177, 106, 0.38);
-}
-
-.stage-meter {
-  width: min(260px, 42vw);
-  height: 3px;
-  background: rgba(214, 177, 106, 0.16);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.stage-meter-bar {
+#canvas-wrap canvas {
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, #b88336, #f0c97a);
-  transform-origin: left center;
-  transform: scaleX(0.02);
-  transition: transform 0.06s linear;
+  display: block;
 }
 
-/* Subtle film grain */
+/* Subtle film grain fallback (only visible when WebGL post-processing is off in Low quality) */
 .film-grain {
   position: fixed;
   inset: -50%;
   z-index: 5;
   pointer-events: none;
-  opacity: 0.035;
+  opacity: 0.03;
   background-image: radial-gradient(rgba(255, 245, 225, 0.8) 1px, transparent 0);
   background-size: 4px 4px;
   animation: grainShift 0.45s steps(3) infinite;
+}
+
+body.is-3d-high .film-grain {
+  display: none;
 }
 
 @keyframes grainShift {
@@ -106,6 +59,140 @@ body {
   33% { transform: translate(-1%, 1%); }
   66% { transform: translate(1%, -1%); }
   100% { transform: translate(0, 0); }
+}
+
+/* Vintage 16mm sepia countdown canvas (0 - 2.5s of intro) */
+.film-leader {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.film-leader.is-active {
+  opacity: 1;
+}
+
+/* Location title card during exterior Windlesham fly-in (3.2 - 6.3s) */
+.location-card {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 11vh;
+  z-index: 15;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.8vw, 1.5rem);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 3px 22px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.location-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Character introduction lower-thirds (9.7 - 11.8s of intro, then permanently hidden) */
+.name-cards {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12vh;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10vw;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.name-cards.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.name-card {
+  width: min(340px, 34vw);
+  text-align: center;
+  padding: 0.9rem 1.2rem;
+  background: linear-gradient(
+    to top,
+    rgba(8, 6, 5, 0.72),
+    rgba(8, 6, 5, 0.34)
+  );
+  border-radius: 6px;
+}
+
+.name-card-rule {
+  width: 68px;
+  height: 1px;
+  margin: 0 auto 0.55rem;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.name-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.55vw, 1.35rem);
+  letter-spacing: 0.16em;
+  color: var(--ivory);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.name-card-sub {
+  font-family: var(--font-sub);
+  font-style: italic;
+  font-size: clamp(0.88rem, 1.25vw, 1.12rem);
+  color: var(--gold);
+  margin-top: 0.2rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+/* Cross-cut & finale fade-to-black curtain */
+.cut-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  background: #050404;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.cut-fade.is-dark {
+  opacity: 1;
+}
+
+/* Warm cinema film-burn flash between sepia countdown and rainy Windlesham exterior */
+.film-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 17;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(255, 245, 214, 0.96) 0%,
+    rgba(232, 168, 76, 0.85) 58%,
+    rgba(88, 42, 12, 0.92) 100%
+  );
+  transition: opacity 0.45s ease-out;
+}
+
+.film-flash.is-flashing {
+  opacity: 1;
+  transition: opacity 0.06s ease-in;
 }
 
 /* Title & End screens */
@@ -117,7 +204,11 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at 50% 42%, #17120e 0%, #070605 74%);
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(16, 11, 7, 0.72) 0%,
+    rgba(6, 5, 4, 0.90) 76%
+  );
   transition: opacity 0.9s ease, visibility 0.9s ease;
 }
 
@@ -129,7 +220,7 @@ body {
 
 .title-center {
   text-align: center;
-  margin-bottom: 12vh;
+  margin-bottom: 13vh;
   padding: 0 6vw;
 }
 
@@ -148,7 +239,7 @@ body {
   letter-spacing: 0.14em;
   color: var(--ivory);
   line-height: 1.16;
-  text-shadow: 0 4px 36px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 4px 36px rgba(0, 0, 0, 0.85);
 }
 
 .title-rule {
@@ -164,6 +255,44 @@ body {
   font-size: clamp(1.1rem, 1.8vw, 1.55rem);
   letter-spacing: 0.08em;
   color: var(--muted);
+}
+
+/* Subtle 3D asset preload indicator on start screen (fades away once loaded) */
+.load-status {
+  margin: 1.4rem auto 0;
+  width: min(260px, 52vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  transition: opacity 0.6s ease;
+}
+
+.load-status.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.load-text {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  color: var(--gold-soft);
+}
+
+.load-bar {
+  width: 100%;
+  height: 2px;
+  background: rgba(214, 177, 106, 0.18);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.load-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #b88336, #f0c97a);
+  transition: width 0.25s ease-out;
 }
 
 .title-bottom {
@@ -200,7 +329,8 @@ body {
   gap: 1.4rem;
   padding: 0.9rem 1.3rem;
   border: 1px solid rgba(214, 177, 106, 0.24);
-  background: rgba(12, 10, 9, 0.78);
+  background: rgba(12, 10, 9, 0.80);
+  backdrop-filter: blur(6px);
   border-radius: 10px;
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
@@ -279,7 +409,7 @@ body {
   background: rgba(57, 134, 72, 0.22);
 }
 
-/* Subtitles (Section 7) */
+/* Subtitles (Section 7 — the ONLY element visible over the 3D scene during the interview) */
 .subtitles {
   position: fixed;
   left: 0;
@@ -359,6 +489,7 @@ body {
 
 /* End Screen */
 .end-screen {
+  z-index: 22;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

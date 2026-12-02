@@ -21,6 +21,9 @@ All third-party textures, HDRIs, and background prop models used in **An Evening
 - **Cormorant Garamond** — Christian Thalmann (SIL Open Font License)
 - **Inter** — Rasmus Andersson (SIL Open Font License)
 
+## Audio
+- **Atmospheric Soundscape** (`ambience.mp3`, `projector.mp3`, `outro_violin.mp3`) — procedurally synthesized original audio (`blender/gen_audio.py`, CC0 / original project assets). No character voices are synthesized.
+
 ## Libraries (Pinned CDN Versions)
 - `peerjs@1.5.4` (MIT)
 - `mqtt@5.10.1` (MIT)

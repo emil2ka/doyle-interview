@@ -11,22 +11,39 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./css/screen.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
-<body>
-  <!-- 3D viewport container (populated in Stage 4-5) -->
+<body class="is-3d-high">
+  <!-- 3D Windlesham Study WebGL viewport -->
   <div id="canvas-wrap" aria-hidden="true"></div>
 
-  <!-- Stage 1-2 minimal speaking indicator (removed once 3D stage is active) -->
-  <div id="stage-placeholder" class="stage-placeholder">
-    <div class="stage-label">LIVE STAGE</div>
-    <div id="stage-speaker" class="stage-speaker">Wide Shot · Listening</div>
-    <div class="stage-meter">
-      <div id="stage-meter-bar" class="stage-meter-bar"></div>
+  <!-- Subtle cinema film grain fallback (only active in Low quality mode) -->
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Cinema intro / transition layers (strictly hidden during live interview) -->
+  <canvas id="film-leader" class="film-leader" aria-hidden="true"></canvas>
+  <div id="location-card" class="location-card" aria-hidden="true">Windlesham, Crowborough — 1927</div>
+  <div id="name-cards" class="name-cards" aria-hidden="true">
+    <div class="name-card name-card--left">
+      <div class="name-card-rule"></div>
+      <div class="name-card-title">Sir Arthur Conan Doyle</div>
+      <div class="name-card-sub">Creator of Sherlock Holmes</div>
+    </div>
+    <div class="name-card name-card--right">
+      <div class="name-card-rule"></div>
+      <div class="name-card-title">The Interviewer</div>
+      <div class="name-card-sub">London Literary Press</div>
     </div>
   </div>
-
-  <!-- Subtle cinema film grain overlay -->
-  <div class="film-grain" aria-hidden="true"></div>
+  <div id="cut-fade" class="cut-fade" aria-hidden="true"></div>
+  <div id="film-flash" class="film-flash" aria-hidden="true"></div>
 
   <!-- Start title screen -->
   <section id="title-screen" class="overlay-screen title-screen">
@@ -35,6 +52,10 @@
       <h1 id="title-main" class="title-main">SIR ARTHUR CONAN DOYLE</h1>
       <div class="title-rule"></div>
       <p id="title-sub" class="title-sub">Crowborough, Sussex · 1927</p>
+      <div id="load-status" class="load-status">
+        <span id="load-text" class="load-text">PREPARING WINDLESHAM STUDY… 0%</span>
+        <div class="load-bar"><div id="load-bar-fill" class="load-bar-fill"></div></div>
+      </div>
     </div>
 
     <div class="title-bottom">
@@ -45,7 +66,7 @@
       <div id="qr-panel" class="qr-panel">
         <div id="qr-box" class="qr-box"></div>
         <div class="qr-meta">
-          <div class="qr-caption">SCAN WITH PHONE</div>
+          <div class="qr-caption">CAMERA REMOTE · OR KEYS 1 / 2 / 0</div>
           <div id="room-code" class="room-code">----</div>
           <div class="role-pills">
             <span id="role-pill-I" class="role-pill">Interviewer</span>
@@ -56,7 +77,7 @@
     </div>
   </section>
 
-  <!-- Subtitles (the ONLY element over the 3D scene during the interview) -->
+  <!-- Subtitles (the ONLY element visible over the 3D scene during the interview) -->
   <div id="subtitles" class="subtitles" role="status" aria-live="polite">
     <div class="sub-inner">
       <div class="sub-speaker"></div>

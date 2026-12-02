@@ -1,22 +1,36 @@
 // Main controller for the projector screen (index.html).
-// Stage 1-2: title overlay, QR & room code, PeerJS + MQTT networking, live subtitles,
-// keyboard fallback, and hooks ready for the 3D scene/actors/cameras/intro modules.
+// Live 3D Windlesham Study backdrop controlled cleanly by:
+//   1       -> smooth camera on The Interviewer (gentle background speaking gestures, zero text overlay)
+//   2       -> smooth camera on Sir Arthur Conan Doyle (gentle background speaking gestures, zero text overlay)
+//   0 / W / Space -> smooth Wide Shot of both characters by the crackling fireplace
+//   Enter   -> 12-second cinematic Windlesham rainy intro
+//   E       -> 8-second finale pull-back + violin + THE END
+//   → / ←   -> optional script subtitles (Escape / Backspace hides them immediately)
+//   H / Q / M / F -> hide QR / toggle High-Low quality / mute ambience / fullscreen
 
-import { CONFIG, ROLES } from '../config.js';
-import { SCRIPT, getLineByNumber } from '../script.js';
+import { CONFIG } from '../config.js';
+import { SCRIPT, getLineByNumber, getWordCount } from '../script.js';
 import { ScreenHost, generateRoomCode } from '../net.js';
 import { SubtitleController } from './subs.js';
+import { AudioController } from './audio.js';
+import { StudyScene } from './scene.js';
+import { IntroOutroController } from './intro.js';
 
 class ScreenApp {
   constructor() {
     this.sceneState = 'title'; // 'title' | 'intro' | 'interview' | 'end'
     this.currentLine = 1;
+    this.keyboardLineCursor = 0;
     this.activeSpeaker = null; // 'I' | 'D' | null
+    this.activeCamKey = 'WIDE'; // '1' | '2' | 'WIDE'
     this.voiceLevel = 0;
     this.quality = CONFIG.defaultQuality;
     this.muted = false;
     this.qrManuallyHidden = false;
     this.connectedRoles = [];
+    this.sceneReady = false;
+    this.pendingBegin = false;
+    this._triggeredCueLine = 0;
 
     // Allow deterministic room code via URL (?room=1234) for testing
     const params = new URLSearchParams(window.location.search);
@@ -33,17 +47,17 @@ class ScreenApp {
     this.rolePillI = document.getElementById('role-pill-I');
     this.rolePillD = document.getElementById('role-pill-D');
     this.beginPromptEl = document.getElementById('begin-prompt');
-    this.stageStatusEl = document.getElementById('stage-placeholder');
-    this.stageSpeakerEl = document.getElementById('stage-speaker');
-    this.stageMeterBar = document.getElementById('stage-meter-bar');
+    this.loadStatusEl = document.getElementById('load-status');
+    this.loadTextEl = document.getElementById('load-text');
+    this.loadBarFillEl = document.getElementById('load-bar-fill');
+    this.cutFadeEl = document.getElementById('cut-fade');
     this.toastEl = document.getElementById('screen-toast');
 
     this.subs = new SubtitleController(document.getElementById('subtitles'));
-
-    // Placeholder hooks for Stage 4-7 3D modules
-    this.stage3D = null;
+    this.audio = new AudioController();
 
     this._initUI();
+    this._init3D();
     this._initNetwork();
     this._initKeyboard();
   }
@@ -55,11 +69,92 @@ class ScreenApp {
     this.endCreditsEl.textContent = CONFIG.credits.students;
     this.roomCodeEl.textContent = this.roomCode;
 
+    document.body.classList.toggle('is-3d-high', this.quality === 'high');
     this._renderQR();
 
     this.beginPromptEl.addEventListener('click', () => {
       if (this.sceneState === 'title') this.beginInterview();
     });
+  }
+
+  _init3D() {
+    const canvasWrap = document.getElementById('canvas-wrap');
+    this.intro = null;
+
+    this.study = new StudyScene(canvasWrap, {
+      quality: this.quality,
+      onLoadProgress: (fraction) => {
+        const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+        if (this.loadTextEl) {
+          this.loadTextEl.textContent =
+            pct >= 100 ? 'STUDY READY' : `PREPARING WINDLESHAM STUDY… ${pct}%`;
+        }
+        if (this.loadBarFillEl) {
+          this.loadBarFillEl.style.width = `${pct}%`;
+        }
+      },
+      onReady: () => {
+        this.sceneReady = true;
+        if (this.loadStatusEl) {
+          this.loadStatusEl.classList.add('is-done');
+        }
+        if (this.pendingBegin && this.sceneState === 'title') {
+          this.pendingBegin = false;
+          this.beginInterview();
+        }
+      },
+      onCutFade: (dur, cb) => {
+        if (this.intro) {
+          this.intro.triggerCutFade(dur, cb);
+        } else {
+          cb();
+        }
+      },
+    });
+
+    this.intro = new IntroOutroController(this.study, this.audio);
+
+    this.stage3D = {
+      playIntro: (cb) => this.intro.playIntro(cb),
+      playOutro: (cb) => this.intro.playOutro(cb),
+      setSpeaker: (role, lineNum, opts = {}) => {
+        if (!role) {
+          this.study.setSpeaker(null);
+          return;
+        }
+        const entry = this._guessLineForRole(role, lineNum);
+        const words = entry ? getWordCount(entry.text) : 16;
+        const resolvedLineNum = entry ? entry.n : lineNum;
+        if (entry?.cue && opts.allowCue) this._triggeredCueLine = entry.n;
+        this.study.setSpeaker(role, words, opts.allowCue ? resolvedLineNum : 0);
+      },
+      setVoiceLevel: (role, v) => this.study.setVoiceLevel(role, v),
+      onText: (role, text, _isFinal, lineNum) => {
+        this.study.onText(role, text);
+        if (role === 'D' && lineNum && lineNum !== this._triggeredCueLine) {
+          const entry = getLineByNumber(lineNum);
+          if (entry?.cue && this.study.actors.D) {
+            this._triggeredCueLine = lineNum;
+            this.study.actors.D.triggerOneShot(entry.cue, 0.35);
+          }
+        }
+      },
+      onSpokenWord: (role, word) => this.study.onSpokenWord(role, word),
+      setCamera: (name) => this.study.setCamera(name),
+      setQuality: (q) => {
+        document.body.classList.toggle('is-3d-high', q === 'high');
+        this.study.setQuality(q);
+      },
+      setMuted: (m) => this.audio.setMuted(m),
+    };
+  }
+
+  _guessLineForRole(role, lineNum) {
+    const cur = getLineByNumber(lineNum);
+    if (cur && cur.role === role) return cur;
+    const next = getLineByNumber(lineNum + 1);
+    if (next && next.role === role) return next;
+    return cur || null;
   }
 
   _renderQR() {
@@ -78,7 +173,6 @@ class ScreenApp {
       } catch {}
     }
 
-    // Fallback text link if offline / QR library unavailable
     this.qrCanvasEl.innerHTML = `<div class="qr-fallback">remote.html?room=${this.roomCode}</div>`;
   }
 
@@ -93,12 +187,12 @@ class ScreenApp {
 
   _onClientsChange(roles) {
     this.connectedRoles = roles;
-    const hasI = roles.includes('I');
-    const hasD = roles.includes('D');
+    const hasCam = roles.includes('CAM');
+    const hasI = hasCam || roles.includes('I');
+    const hasD = hasCam || roles.includes('D');
     this.rolePillI.classList.toggle('is-connected', hasI);
     this.rolePillD.classList.toggle('is-connected', hasD);
 
-    // Hide QR automatically once both phones are connected (spec §1 & §6)
     if (hasI && hasD) {
       this.qrPanelEl.classList.add('is-hidden');
     } else if (!this.qrManuallyHidden) {
@@ -115,6 +209,7 @@ class ScreenApp {
       scene: this.sceneState,
       line: this.currentLine,
       speaker: this.activeSpeaker,
+      cam: this.activeCamKey,
       connectedRoles: this.connectedRoles,
     });
   }
@@ -128,33 +223,36 @@ class ScreenApp {
       case 'start':
         if (this.sceneState === 'title') {
           this.beginInterview();
+        } else {
+          this.focusCamera('WIDE');
         }
         break;
 
+      case 'cam': {
+        const shot = String(msg.shot || 'WIDE').toUpperCase();
+        this.focusCamera(shot);
+        break;
+      }
+
       case 'talk': {
-        if (this.sceneState === 'title') {
-          this.enterInterview();
-        }
+        if (this.sceneState !== 'interview') this.enterInterview();
         const role = msg.role === 'D' ? 'D' : 'I';
         if (msg.on) {
           this.subs.stopTyping();
-          this.setSpeaker(role);
+          this.setSpeaker(role, { allowCue: true });
         } else if (this.activeSpeaker === role) {
           this.setVoiceLevel(role, 0);
-          this.activeSpeaker = null;
-          this._updateStagePlaceholder();
-          this._broadcastState();
+          this.setSpeaker(null);
         }
         break;
       }
 
       case 'text': {
-        if (this.sceneState === 'title') {
-          this.enterInterview();
-        }
+        if (this.sceneState !== 'interview') this.enterInterview();
         const role = msg.role === 'D' ? 'D' : 'I';
         if (typeof msg.line === 'number' && msg.line >= 1 && msg.line <= SCRIPT.length) {
           this.currentLine = msg.line;
+          this.keyboardLineCursor = msg.line;
         }
         this.subs.update(role, msg.text || '', { final: Boolean(msg.final) });
         if (this.stage3D?.onText) {
@@ -174,6 +272,7 @@ class ScreenApp {
       case 'line': {
         const n = Math.max(1, Math.min(SCRIPT.length, Number(msg.n) || 1));
         this.currentLine = n;
+        this.keyboardLineCursor = n;
         this._broadcastState();
         break;
       }
@@ -184,14 +283,51 @@ class ScreenApp {
     }
   }
 
+  /**
+   * Primary live-background camera switcher:
+   *   '1'    -> smooth camera on The Interviewer (gentle speaking motion, zero subtitles!)
+   *   '2'    -> smooth camera on Sir Arthur Conan Doyle (gentle speaking motion, zero subtitles!)
+   *   'WIDE' -> smooth Wide Shot of both characters by the fireplace (zero subtitles!)
+   */
+  focusCamera(shotKey) {
+    if (this.sceneState !== 'interview') {
+      this.enterInterview();
+    }
+    this.subs.stopTyping();
+    this.subs.hide();
+
+    if (shotKey === '1' || shotKey === 'I') {
+      this.activeCamKey = '1';
+      this.activeSpeaker = 'I';
+      this.study?.setSpeaker('I', 16, 0);
+    } else if (shotKey === '2' || shotKey === 'D') {
+      this.activeCamKey = '2';
+      this.activeSpeaker = 'D';
+      this.study?.setSpeaker('D', 16, 0);
+    } else {
+      this.activeCamKey = 'WIDE';
+      this.activeSpeaker = null;
+      this.study?.setCamera('WIDE');
+    }
+    this._broadcastState();
+  }
+
   beginInterview() {
+    if (!this.sceneReady) {
+      this.pendingBegin = true;
+      if (this.beginPromptEl) {
+        this.beginPromptEl.textContent = 'Preparing the study…';
+      }
+      return;
+    }
+    this.audio.startAmbience();
     if (this.stage3D?.playIntro) {
       this.sceneState = 'intro';
+      this.activeCamKey = 'WIDE';
       this.titleScreenEl.classList.add('is-hidden');
       this._broadcastState();
       this.stage3D.playIntro(() => this.enterInterview());
     } else {
-      // Stage 1-2 direct transition until 3D intro (Stage 7) is wired
       this.enterInterview();
     }
   }
@@ -200,14 +336,20 @@ class ScreenApp {
     this.sceneState = 'interview';
     this.titleScreenEl.classList.add('is-hidden');
     this.endScreenEl.classList.remove('is-visible');
-    this.stageStatusEl.classList.add('is-active');
-    this._updateStagePlaceholder();
+    this.cutFadeEl?.classList.remove('is-dark');
+    this.study?.setCustomUpdate(null);
+    this.study?.cameraDirector.setManualOverride(false);
+    this.study?.setPipeSmoke(false);
+    this.audio.startAmbience();
     this._broadcastState();
   }
 
   triggerEnd() {
+    if (this.sceneState === 'end') return;
     this.sceneState = 'end';
     this.activeSpeaker = null;
+    this.activeCamKey = 'WIDE';
+    this.subs.stopTyping();
     this.subs.hide();
     this.titleScreenEl.classList.add('is-hidden');
     if (this.stage3D?.playOutro) {
@@ -215,27 +357,24 @@ class ScreenApp {
         this.endScreenEl.classList.add('is-visible');
       });
     } else {
-      this.stageStatusEl.classList.remove('is-active');
       this.endScreenEl.classList.add('is-visible');
     }
     this._broadcastState();
   }
 
-  setSpeaker(role) {
+  setSpeaker(role, opts = {}) {
     this.activeSpeaker = role;
+    if (role === 'I') this.activeCamKey = '1';
+    else if (role === 'D') this.activeCamKey = '2';
     if (this.stage3D?.setSpeaker) {
-      this.stage3D.setSpeaker(role, this.currentLine);
+      this.stage3D.setSpeaker(role, this.currentLine, opts);
     }
-    this._updateStagePlaceholder();
     this._broadcastState();
   }
 
   setVoiceLevel(role, v) {
     if (role === this.activeSpeaker || v === 0) {
       this.voiceLevel = v;
-      if (this.stageMeterBar) {
-        this.stageMeterBar.style.transform = `scaleX(${Math.max(0.02, v)})`;
-      }
     }
     if (this.stage3D?.setVoiceLevel) {
       this.stage3D.setVoiceLevel(role, v);
@@ -243,7 +382,7 @@ class ScreenApp {
   }
 
   playScriptLine(n) {
-    if (this.sceneState === 'title' || this.sceneState === 'end') {
+    if (this.sceneState !== 'interview') {
       this.enterInterview();
     }
     const clamped = Math.max(1, Math.min(SCRIPT.length, n));
@@ -251,10 +390,10 @@ class ScreenApp {
     if (!entry) return;
 
     this.currentLine = clamped;
-    this.setSpeaker(entry.role);
+    this.keyboardLineCursor = clamped;
+    this.setSpeaker(entry.role, { allowCue: true });
     this.subs.typeLine(entry.role, entry.text, {
       onWord: (word) => {
-        // Synthetic pulse for lip-sync preview during keyboard fallback
         this.setVoiceLevel(entry.role, 0.45 + Math.random() * 0.4);
         if (this.stage3D?.onSpokenWord) {
           this.stage3D.onSpokenWord(entry.role, word);
@@ -262,22 +401,9 @@ class ScreenApp {
       },
       onComplete: () => {
         this.setVoiceLevel(entry.role, 0);
-        this.activeSpeaker = null;
-        this._updateStagePlaceholder();
-        this._broadcastState();
+        this.setSpeaker(null);
       },
     });
-  }
-
-  _updateStagePlaceholder() {
-    if (!this.stageSpeakerEl) return;
-    if (this.activeSpeaker) {
-      this.stageSpeakerEl.textContent = ROLES[this.activeSpeaker].displayName;
-      this.stageSpeakerEl.classList.add('is-speaking');
-    } else {
-      this.stageSpeakerEl.textContent = 'Wide Shot · Listening';
-      this.stageSpeakerEl.classList.remove('is-speaking');
-    }
   }
 
   _showToast(message) {
@@ -291,8 +417,6 @@ class ScreenApp {
   }
 
   _initKeyboard() {
-    let keyboardLineCursor = 0;
-
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key;
@@ -301,23 +425,26 @@ class ScreenApp {
         e.preventDefault();
         this.beginInterview();
       } else if (key === '1') {
-        if (this.sceneState === 'title') this.enterInterview();
-        this.setSpeaker('I');
+        // Button 1 -> smooth camera on Interviewer (pure background, zero subtitles!)
+        this.focusCamera('1');
       } else if (key === '2') {
-        if (this.sceneState === 'title') this.enterInterview();
-        this.setSpeaker('D');
+        // Button 2 -> smooth camera on Sir Arthur Conan Doyle (pure background, zero subtitles!)
+        this.focusCamera('2');
+      } else if (key === '0' || key === ' ' || key.toLowerCase() === 'w') {
+        if (key === ' ') e.preventDefault();
+        // Button 0 / W / Space -> smooth Wide Shot of both characters!
+        this.focusCamera('WIDE');
+      } else if (key === 'Escape' || key === 'Backspace') {
+        this.subs.stopTyping();
+        this.subs.hide();
       } else if (key === 'ArrowRight') {
         e.preventDefault();
-        keyboardLineCursor = Math.min(SCRIPT.length, keyboardLineCursor + 1);
-        this.playScriptLine(keyboardLineCursor);
+        this.keyboardLineCursor = Math.min(SCRIPT.length, this.keyboardLineCursor + 1);
+        this.playScriptLine(this.keyboardLineCursor);
       } else if (key === 'ArrowLeft') {
         e.preventDefault();
-        keyboardLineCursor = Math.max(1, keyboardLineCursor - 1);
-        this.playScriptLine(keyboardLineCursor);
-      } else if (key.toLowerCase() === 'w') {
-        this.activeSpeaker = null;
-        this._updateStagePlaceholder();
-        if (this.stage3D?.setCamera) this.stage3D.setCamera('WIDE');
+        this.keyboardLineCursor = Math.max(1, this.keyboardLineCursor - 1);
+        this.playScriptLine(this.keyboardLineCursor);
       } else if (key.toLowerCase() === 'e') {
         this.triggerEnd();
       } else if (key.toLowerCase() === 'h') {

@@ -23,8 +23,8 @@ export const CONFIG = {
   },
   // Visual quality default ('high' | 'low')
   defaultQuality: 'high',
-  // Ambient audio volume (0..1)
-  ambientVolume: 0.15,
+  // Subtle ambient audio volume (0..1) so live classroom voices always stay front and center
+  ambientVolume: 0.10,
 };
 
 export const ROLES = {

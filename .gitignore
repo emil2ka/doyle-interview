@@ -1,6 +1,9 @@
 .DS_Store
 blender/ph_assets/
 blender/renders/
+blender/generated_textures/
+blender/gltf_textures/
+blender/doyle_looktest.blend
 *.blend1
 __pycache__/
 node_modules/
